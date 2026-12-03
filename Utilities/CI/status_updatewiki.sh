@@ -61,6 +61,8 @@ fi
 chmod 644 -- "$page"
 
 if [ -n "$wiki_repo" ] && [ "$(id -un)" = firebot ]; then
+  git remote update
+  git merge origin/master
   git add -- "$page"
   git commit --only -m "cfastbot: update cfastbot status wiki page $(date)" -- "$page"
   git push origin "$wiki_branch"
