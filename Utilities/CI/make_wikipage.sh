@@ -39,7 +39,8 @@ format_status() {
 
   printf '%s **%s**\n\n' "$icon" "$message"
   if [[ "$revision" =~ ^[0-9a-f]{4,40}$ ]]; then
-    if revision_info=$(git -C "$repo" show -s --format='%H%n%cd' --date=local "$revision" 2>/dev/null); then
+    if revision_info=$(git -C "$repo" log -1 --format='%H%n%cd' --date=local "$revision^{commit}" -- 2>/dev/null) &&
+       [[ "$revision_info" == *$'\n'?* ]]; then
       printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' \
         "$revision" "${revision_info%%$'\n'*}"
       revision_date=${revision_info#*$'\n'}
