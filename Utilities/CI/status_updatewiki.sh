@@ -11,6 +11,7 @@ if [ -z "$wiki_repo" ] || [ "$#" -ne 1 ]; then
 fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+invocation_dir=$PWD
 cd -- "$wiki_repo"
 if [ "$(git rev-parse --show-prefix)" != "" ] ||
    [ "$(git rev-parse --is-inside-work-tree)" != true ]; then
@@ -26,7 +27,7 @@ fi
 
 newpage=$(mktemp)
 trap 'rm -f -- "$newpage"' EXIT
-bash "$script_dir/make_wikipage.sh" > "$newpage"
+(cd -- "$invocation_dir" && bash "$script_dir/make_wikipage.sh") > "$newpage"
 
 # Ignore line endings and the generated status timestamp when comparing pages.
 if [ -f "$page" ] && cmp -s \
