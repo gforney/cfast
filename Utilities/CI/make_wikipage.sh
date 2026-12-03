@@ -24,7 +24,7 @@ fi
 repo=${CFAST_REPO:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)} || exit 1
 
 format_status() {
-  local file=$1 revision message icon revision_info revision_date
+  local file=$1 revision message icon revision_info
   revision=${file##*/}
   revision=${revision%.txt}
   message=$(head -n 1 -- "$file") || return 1
@@ -37,20 +37,22 @@ format_status() {
     *) return 1 ;;
   esac
 
-  printf '%s **%s**\n\n' "$icon" "$message"
-  if [[ "$revision" =~ ^[0-9a-f]{4,40}$ ]]; then
-    if revision_info=$(git -C "$repo" log -1 --format='%H%n%cd' --date=local "$revision^{commit}" -- 2>/dev/null) &&
-       [[ "$revision_info" == *$'\n'?* ]]; then
-      printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' \
-        "$revision" "${revision_info%%$'\n'*}"
-      revision_date=${revision_info#*$'\n'}
-    else
-      printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' "$revision" "$revision"
-      revision_date='Unavailable in the local CFAST checkout'
-    fi
-    printf -- '- CFAST Revision date: %s\n' "$revision_date"
+  if [[ ! "$revision" =~ ^[0-9a-fA-F]{4,40}$ ]]; then
+    printf 'Invalid CFAST revision hash in history file: %s\n' "$file" >&2
+    return 2
   fi
-  printf '\n'
+
+  if ! revision_info=$(git -C "$repo" log -1 --format='%H%n%cd' --date=local "$revision^{commit}" --) ||
+     [[ "$revision_info" != *$'\n'?* ]]; then
+    printf 'Could not read the commit date for CFAST revision %s in %s (history file: %s)\n' \
+      "$revision" "$repo" "$file" >&2
+    return 2
+  fi
+
+  printf '%s **%s**\n\n' "$icon" "$message"
+  printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' \
+    "$revision" "${revision_info%%$'\n'*}"
+  printf -- '- CFAST Revision date: %s\n\n' "${revision_info#*$'\n'}"
 }
 
 shopt -s nullglob
@@ -66,6 +68,8 @@ if [ "${#files[@]}" -gt 0 ]; then
       if [ "${#history[@]}" -ge "$history_limit" ]; then
         break
       fi
+    elif [ "$?" -eq 2 ]; then
+      exit 1
     fi
   done < <(ls -1t -- "${files[@]}")
 fi
