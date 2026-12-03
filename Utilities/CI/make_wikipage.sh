@@ -21,10 +21,10 @@ if [ ! -d "$historydir" ]; then
   exit 1
 fi
 
-repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd) || exit 1
+repo=${CFAST_REPO:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)} || exit 1
 
 format_status() {
-  local file=$1 revision message icon revision_info
+  local file=$1 revision message icon revision_info revision_date
   revision=${file##*/}
   revision=${revision%.txt}
   message=$(head -n 1 -- "$file") || return 1
@@ -42,10 +42,12 @@ format_status() {
     if revision_info=$(git -C "$repo" show -s --format='%H%n%cd' --date=local "$revision" 2>/dev/null); then
       printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' \
         "$revision" "${revision_info%%$'\n'*}"
-      printf -- '- CFAST Revision date: %s\n' "${revision_info#*$'\n'}"
+      revision_date=${revision_info#*$'\n'}
     else
       printf -- '- [CFAST Revision: %s](https://github.com/firemodels/cfast/commit/%s)\n' "$revision" "$revision"
+      revision_date='Unavailable in the local CFAST checkout'
     fi
+    printf -- '- CFAST Revision date: %s\n' "$revision_date"
   fi
   printf '\n'
 }
