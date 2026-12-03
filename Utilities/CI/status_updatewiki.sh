@@ -12,17 +12,24 @@ fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 invocation_dir=$PWD
-cd -- "$wiki_repo"
-if [ "$(git rev-parse --show-prefix)" != "" ] ||
-   [ "$(git rev-parse --is-inside-work-tree)" != true ]; then
-  printf 'Expected the root of a wiki checkout: %s\n' "$wiki_repo" >&2
-  exit 1
-fi
+if [ ! -e "$wiki_repo" ]; then
+  printf 'Warning: wiki checkout does not exist: %s. Writing %s/%s instead.\n' \
+    "$wiki_repo" "$script_dir" "$page" >&2
+  wiki_repo=
+  cd -- "$script_dir"
+else
+  cd -- "$wiki_repo"
+  if [ "$(git rev-parse --show-prefix)" != "" ] ||
+     [ "$(git rev-parse --is-inside-work-tree)" != true ]; then
+    printf 'Expected the root of a wiki checkout: %s\n' "$wiki_repo" >&2
+    exit 1
+  fi
 
-current_branch=$(git symbolic-ref --quiet --short HEAD || true)
-if [ "$current_branch" != "$wiki_branch" ]; then
-  printf 'Expected branch %s in %s, found %s\n' "$wiki_branch" "$wiki_repo" "${current_branch:-detached HEAD}" >&2
-  exit 1
+  current_branch=$(git symbolic-ref --quiet --short HEAD || true)
+  if [ "$current_branch" != "$wiki_branch" ]; then
+    printf 'Expected branch %s in %s, found %s\n' "$wiki_branch" "$wiki_repo" "${current_branch:-detached HEAD}" >&2
+    exit 1
+  fi
 fi
 
 newpage=$(mktemp)
@@ -37,7 +44,7 @@ if [ -f "$page" ] && cmp -s \
   exit 0
 fi
 
-if [ -n "$(git status --porcelain -- "$page")" ]; then
+if [ -n "$wiki_repo" ] && [ -n "$(git status --porcelain -- "$page")" ]; then
   printf 'Commit or set aside local changes to %s before updating it.\n' "$page" >&2
   exit 1
 fi
@@ -49,7 +56,7 @@ else
 fi
 chmod 644 -- "$page"
 
-if [ "$(id -un)" = firebot ]; then
+if [ -n "$wiki_repo" ] && [ "$(id -un)" = firebot ]; then
   git add -- "$page"
   git commit --only -m "cfastbot: update cfastbot status wiki page $(date)" -- "$page"
   git push origin "$wiki_branch"
