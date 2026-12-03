@@ -48,3 +48,9 @@ else
   cp -- "$newpage" "$page"
 fi
 chmod 644 -- "$page"
+
+if [ "$(id -un)" = firebot ]; then
+  git add -- "$page"
+  git commit --only -m "cfastbot: update cfastbot status wiki page $(date)" -- "$page"
+  git push origin "$wiki_branch"
+fi
